@@ -2,6 +2,12 @@
 
 Qué trae cada versión. Las fechas son las del commit que la subió.
 
+## Sin publicar
+- **Chinchón: ganador invertido.** En las partidas definidas por puntos, si quien perdía confirmaba último el fin de ronda veía que había ganado (y al revés). Ahora el aviso depende solo de quién ganó.
+- Con dos jugadores del mismo nombre, quien perdía veía "Ganaste": el cartel ya no compara nombres.
+- **Revancha:** ahora la cuenta la lleva el servidor y arranca cuando la pidieron los dos. Ya no se traba si aprietan a la vez o si el rival estaba sin conexión, ni se arrastra un pedido de una partida anterior.
+- Si la revancha arrancaba mientras estabas desconectado, el cartel de resultado quedaba encima: ahora se cierra.
+
 ## 1.5.1 — 2026-11-06
 - Registro de conectividad en el servidor (`[net] event=...`): conexiones, caídas con motivo, reconexiones con el tiempo que estuvo fuera, jugadas rechazadas y resincronizaciones.
 - **Chinchón: colada manual.** Después del cierre, quien no cerró arrastra sus cartas sueltas a las combinaciones de quien cerró para restar puntos; la carta colada se marca con borde dorado. El servidor comprueba que la combinación siga siendo válida. El resultado de la partida se decide cuando los dos confirman el fin de ronda (así la colada puede evitar llegar a 100); un chinchón sigue ganando al instante y no admite colada.

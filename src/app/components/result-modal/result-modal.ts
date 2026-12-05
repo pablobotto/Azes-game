@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SocketService } from '../../services/socket.service';
+import { GameResult } from '../../services/game.service';
 
 @Component({
   selector: 'app-game-result-modal',
@@ -10,8 +11,9 @@ import { SocketService } from '../../services/socket.service';
   styleUrls: ['./result-modal.scss']
 })
 export class GameResultModalComponent {
-  @Input() result: string | null = null;
+  @Input() result: GameResult | null = null;
   @Input() playerName: string = '';
+  @Input() opponentName: string = '';
   @Output() close = new EventEmitter<void>();
   rematchStarted = false;
 

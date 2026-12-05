@@ -6,6 +6,9 @@ import { Card } from '../models/card.model';
 import { GameZone } from '../enum/game-zone.enum';
 import { BehaviorSubject } from 'rxjs';
 
+/** Como termino la partida para este jugador. No se usan nombres: los dos pueden llamarse igual. */
+export type GameResult = 'win' | 'lose' | 'tie';
+
 @Injectable({ providedIn: 'root' })
 export class GameService {
   private stairs = new BehaviorSubject<Card[][]>([[], [], [], [], [], [], [], []]);
@@ -18,7 +21,7 @@ export class GameService {
   opponentPiles: Card[][] = [[], [], []];
   playerDeck: Card[] = [];     // las 10 cartas del jugador
   opponentDeck: Card[] = [];   // las 10 cartas del rival
-  public gameResult$ = new BehaviorSubject<string | null>(null);
+  public gameResult$ = new BehaviorSubject<GameResult | null>(null);
 
   constructor() {}
 

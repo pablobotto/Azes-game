@@ -112,6 +112,6 @@
 </ng-container>
 <!-- Notificaciones flotantes -->
 <app-opponent-left-modal *ngIf="showOpponentLeftModal | async" [playerName]="opponentName$ | async" (close)="showOpponentLeftModal.next(false)"></app-opponent-left-modal>
-<app-game-result-modal *ngIf="gameResult$ | async as result" [result]="result" [playerName]="playerName" (close)="closeModal()"></app-game-result-modal>
+<app-game-result-modal *ngIf="gameResult$ | async as result" [result]="result" [playerName]="playerName" [opponentName]="(opponentName$ | async) ?? ''" (close)="closeModal()"></app-game-result-modal>
 <app-internet-connection-modal *ngIf="isDisconnected | async"></app-internet-connection-modal>
 <app-notification></app-notification>

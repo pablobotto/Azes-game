@@ -46,7 +46,6 @@ Cómo leerlo: muchos `disconnect` con `ping timeout` de un mismo jugador = su re
 - **Acciones con identificador.** Si el servidor aplica una jugada pero se pierde el ack, el cliente muestra "el servidor no respondió", la persona reintenta y el reintento sale como error de paso o de turno aunque el estado ya cambió. Con un id por acción el servidor reconoce el reintento y responde ok.
 - **Transporte.** El cliente está forzado a `websocket`, sin plan B (polling). En redes o proxies problemáticos puede no recuperarse.
 - **Tiempos.** `ACTION_TIMEOUT_MS` (8 s), `pingInterval` 5 s / `pingTimeout` 8 s y `GRACE_MS` 90 s fueron elegidos sin datos; ajustar con lo que muestre el registro.
-- **Revancha perdida.** `requestRematch` no se reenvía si el rival estaba offline.
 - **Pruebas de corte** (sección 9): hechas en local solo en parte; en producción, ninguna; Chinchón no se probó con cortes.
 
 ## 4. Chinchón
@@ -103,7 +102,6 @@ Objetivo: ver **en vivo** qué salas hay y quién juega en cada mesa, desde la m
 | Gravedad | Dónde | Detalle |
 |---|---|---|
 | Media | Revancha de Azes | `rematchAccepted` reparte de nuevo pero no resetea del todo turno y pasos del cliente (en modo autoritativo mejoró). Decidir si es intencional. |
-| Media | Revancha perdida | `requestRematch` no se reenvía si el rival estaba offline (ver sección 3). |
 | Baja | `ngOnDestroy` | El tablero hace `socket.disconnect()` sobre un singleton y nunca reconecta. |
 | Baja | Reglas de Azes | `canPlaceOnStair` muta `numericValue` del comodín. Es el comportamiento original y se conserva. |
 | Baja | Plantillas | `*ngIf` / `*ngFor` en `board.html` y `chinchon.html`: migrar a `@if` / `@for`. |

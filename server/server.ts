@@ -3,6 +3,8 @@ import { Server, Socket } from "socket.io";
 import { GameState, RoomState } from "./gameState.model";
 import { GameResult } from "./games/types";
 import { DEFAULT_GAME, GAMES, isKnownGame } from "./games/registry";
+import { resultEventFor } from "./games/shared/result";
+import { voteRematch } from "./games/shared/rematch";
 
 // Tiempo que se espera a un jugador desconectado antes de darlo por ido.
 const GRACE_MS = 90_000;
@@ -23,6 +25,8 @@ interface RoomMeta {
   started: boolean;
   result?: { type: "win" | "tie"; winnerId?: string };
   graceTimers: Record<string, NodeJS.Timeout>;
+  // quienes pidieron revancha de la partida terminada
+  rematchVotes: Set<string>;
   // nombre que cada jugador dijo tener (solo para mostrarlo; lo escribe el cliente)
   names: Record<string, string>;
 }
@@ -95,7 +99,7 @@ io.on("connection", (socket) => {
     if (!roomId) {
       roomId = `room${++roomCounter}`;
       rooms[roomId] = [];
-      roomMeta[roomId] = { gameId: game, started: false, graceTimers: {}, names: {} };
+      roomMeta[roomId] = { gameId: game, started: false, graceTimers: {}, rematchVotes: new Set(), names: {} };
       // solo Azes tiene todavia el camino viejo (flag AUTHORITATIVE); los juegos nuevos son siempre autoritativos
       roomDetail[roomId] = { ...GAMES[game].emptyState(roomId), gameId: game, authoritative: game === DEFAULT_GAME ? isAuthoritative() : true };
     }
@@ -192,7 +196,7 @@ io.on("connection", (socket) => {
       // el efecto va con el estado: el rival lo usa para animar el movimiento recien confirmado
       sendToRoom(roomId, "state", { effect: outcome.effect });
       reply({ ok: true });
-      if (outcome.result) finishGame(roomId, socket, outcome.result);
+      if (outcome.result) finishGame(roomId, outcome.result);
     });
   });
 
@@ -244,23 +248,26 @@ io.on("connection", (socket) => {
     });
   });
 
-  on("rematchAccepted", (roomId: string) => {
+  // Revancha: cada jugador la pide y el servidor decide cuando arrancar (ver games/shared/rematch.ts).
+  // "rematchAccepted" es lo que mandan los clientes viejos al aceptar: cuenta como un pedido mas.
+  const askRematch = (roomId: string) => {
     if (!isMember(roomId, playerId)) return;
-    console.log(`rematch accepted and rematch sent`);
     enqueue(roomId, async () => {
-      if (!roomDetail[roomId]) return;
+      const meta = roomMeta[roomId];
+      // sin resultado no hay revancha: un pedido repetido o atrasado no reinicia la partida en curso
+      if (!roomDetail[roomId] || !meta?.result) return;
+      console.log(`revancha pedida en ${roomId} por ${playerId}`);
+      if (!voteRematch(meta.rematchVotes, rooms[roomId], playerId, GAMES[meta.gameId].minPlayers)) {
+        socket.to(roomId).emit("requestRematch"); // lo usan los clientes viejos
+        return;
+      }
       createNewGame(roomId);
-      if (roomMeta[roomId]) roomMeta[roomId].result = undefined;
+      meta.result = undefined;
       sendToRoom(roomId, "rematchAccepted");
     });
-  });
-  on("requestRematch", (roomId: string) => {
-    if (!isMember(roomId, playerId)) return;
-    console.log(`requestRematch`);
-    enqueue(roomId, async () => {
-      socket.to(roomId).emit("requestRematch");
-    });
-  });
+  };
+  on("requestRematch", askRematch);
+  on("rematchAccepted", askRematch);
   on("getGameState", (roomId: string) => {
     if (!isMember(roomId, playerId)) return;
     enqueue(roomId, async () => {
@@ -291,9 +298,9 @@ io.on("connection", (socket) => {
       socket.join(roomId);
       socket.emit("rejoined", { gameState: stateFor(roomId, playerId), socketId: playerId });
       if (meta.result) {
-        if (meta.result.type === "tie") socket.emit("tie");
-        else if (meta.result.winnerId !== playerId) socket.emit("lose");
-        else if (cur.authoritative) socket.emit("youWon");
+        const event = resultEventFor(meta.result, playerId);
+        // en el modo viejo el ganador lo declara su propio cliente: no se le avisa
+        if (event !== "youWon" || cur.authoritative) socket.emit(event);
       }
       // tras un refresh el cliente no recuerda el nombre del rival: se lo devolvemos
       const rivalId = rooms[roomId].find(id => id !== playerId);
@@ -366,15 +373,13 @@ function findRoomOf(playerId: string): string | undefined {
 function isMember(roomId: unknown, playerId: string): roomId is string {
   return typeof roomId === "string" && !!rooms[roomId] && rooms[roomId].includes(playerId);
 }
-// Fin de partida en modo autoritativo: gana quien jugo (youWon) y el rival pierde (lose); el empate le llega a los dos.
-function finishGame(roomId: string, actor: Socket, result: GameResult) {
+// Fin de partida en modo autoritativo: a cada jugador conectado se le avisa segun quien gano (si esta caido, al volver).
+function finishGame(roomId: string, result: GameResult) {
   roomMeta[roomId].result = result;
-  if (result.type === "tie") {
-    io.to(roomId).emit("tie");
-    return;
+  for (const pid of rooms[roomId] ?? []) {
+    const sid = playerSockets[pid];
+    if (sid) io.to(sid).emit(resultEventFor(result, pid));
   }
-  actor.emit("youWon");
-  actor.to(roomId).emit("lose");
 }
 function gameOf(roomId: string) {
   return GAMES[roomMeta[roomId]?.gameId ?? DEFAULT_GAME];
@@ -409,6 +414,7 @@ function removePlayer(roomId: string, playerId: string, notifyOpponent: boolean)
   const idx = members.indexOf(playerId);
   if (idx === -1) return;
   members.splice(idx, 1);
+  roomMeta[roomId]?.rematchVotes.delete(playerId);
   clearGrace(roomId, playerId);
   console.log(`Removido ${playerId} de ${roomId}. Quedan:`, members);
   if (members.length === 0) {

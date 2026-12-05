@@ -33,7 +33,6 @@ export class SocketService {
   restoring: boolean = !!this.session?.roomId;
   public socketId: string = "non-multiplayer";
   private gameServerData: any
-  private rivalRequestedRematch = false;
 
   startTurn$ = new Subject<void>();
   disconnect$ = new Subject<void>();
@@ -116,17 +115,14 @@ export class SocketService {
       this.startTurn$.next();
     });
     this.socket.on("lose", (data) => {
-      this.gameService.gameResult$.next(this.opponentName$.getValue());
+      this.gameService.gameResult$.next('lose');
     });
     this.socket.on("tie", (data) => {
-      this.gameService.gameResult$.next("empate");
+      this.gameService.gameResult$.next('tie');
     });
     this.socket.on("rematchAccepted", (data) => {
       this.gameService.gameResult$.next(null)
       this.applyServerState(data.gameState);
-    });
-    this.socket.on("requestRematch", (data) => {
-      this.rivalRequestedRematch = true;
     });
     // Resincronizacion pedida (boton) o corregida por el servidor: manda el servidor.
     this.socket.on("stateSync", (data) => {
@@ -288,13 +284,9 @@ export class SocketService {
   async sendDisplayOpponentName(playerName: string) {
     this.socket.emit('displayOpponentName', this.room$.getValue(), playerName);
   }
+  // Solo se pide: el servidor lleva la cuenta y manda "rematchAccepted" cuando la pidieron los dos.
   async sendRematch(){
-    if(this.rivalRequestedRematch){
-      this.rivalRequestedRematch = false;
-      this.socket.emit('rematchAccepted', this.room$.getValue());
-    } else {
-      this.socket.emit('requestRematch', this.room$.getValue());
-    }
+    this.socket.emit('requestRematch', this.room$.getValue());
   }
   async sendWin() {
     this.socket.emit('win', this.gameServerData.roomId);
@@ -358,6 +350,7 @@ export class SocketService {
   // Estado que manda el servidor. En modo autoritativo es la unica fuente de verdad: se reemplaza todo
   // (salvo que llegue uno mas viejo que el que ya tengo) y el paso del turno sale de `phase`.
   private applyServerState(gameState: any) {
+    this.closeResultIfNewMatch(gameState);
     if (gameState?.gameId && gameState.gameId !== 'azes') {
       this.applyTableState(gameState);
       return;
@@ -376,6 +369,11 @@ export class SocketService {
     this.phase$.next(gameState.currentPlayerId === this.socketId ? (gameState.phase ?? null) : null);
   }
 
+  // Si la revancha arranco mientras estaba desconectado no llego "rematchAccepted": el cartel viejo se cierra igual.
+  private closeResultIfNewMatch(gameState: any) {
+    if (gameState?.matchId > this.gameServerData?.matchId) this.gameService.gameResult$.next(null);
+  }
+
   // Juegos nuevos: el estado del servidor se muestra tal cual (sin mezclar con zonas locales). Un estado mas viejo se descarta.
   private applyTableState(gameState: any) {
     const prev = this.gameServerData;
@@ -390,6 +388,7 @@ export class SocketService {
 
   // Tras reconectar: cada lado conserva lo que solo el puede haber cambiado.
   private handleRejoined(serverState: any) {
+    this.closeResultIfNewMatch(serverState);
     const me = this.socketId;
     const prev = this.gameServerData;
     const sameMatch = !!prev && prev.matchId === serverState.matchId;

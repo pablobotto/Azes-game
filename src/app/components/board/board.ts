@@ -1,7 +1,7 @@
 import { AfterViewInit, ChangeDetectorRef, Component} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { GameService } from '../../services/game.service';
+import { GameResult, GameService } from '../../services/game.service';
 import { GameRulesService } from '../../services/gameRules.service';
 import { Card } from '../../models/card.model';
 import { CardComponent } from '../card/card';
@@ -43,7 +43,7 @@ export class BoardComponent implements AfterViewInit {
   status$: typeof this.socketService.gameStatus$;
   currentPlayerId$: typeof this.socketService.currentPlayerId$;
   opponentName$: typeof this.socketService.opponentName$;
-  gameResult$: Observable<string | null>;
+  gameResult$: Observable<GameResult | null>;
 
   readonly version: string = pkg.version;
   readonly games = GAMES;
@@ -56,7 +56,7 @@ export class BoardComponent implements AfterViewInit {
   playerName: string = '';
   hoverRoom = false;
 
-  gameResult: string | null = null;
+  gameResult: GameResult | null = null;
   private syncBlock$ = new BehaviorSubject<boolean>(false);
   isSyncButtonBlocked$ = this.syncBlock$.asObservable();
 
@@ -143,7 +143,7 @@ export class BoardComponent implements AfterViewInit {
     });
     // modo autoritativo: el servidor avisa que gane (el rival recibe "lose" como siempre)
     this.socketService.won$.subscribe(() => {
-      this.game.gameResult$.next(this.playerName);
+      this.game.gameResult$.next('win');
     });
     this.socketService.disconnect$.subscribe(async () => {
       this.showOpponentLeftModal.next(true)
@@ -157,7 +157,7 @@ export class BoardComponent implements AfterViewInit {
       this.cd.detectChanges();
     });
     this.gameSteps.tie$.subscribe(() => {
-      this.game.gameResult$.next("empate"); 
+      this.game.gameResult$.next('tie');
       if (this.socketService.socketId !== "non-multiplayer") {
         this.socketService.sendTie();
       }
@@ -194,7 +194,7 @@ export class BoardComponent implements AfterViewInit {
     this.socketService.sendDisplayOpponentName(this.playerName);
   }
   async win() {
-    this.game.gameResult$.next(this.playerName); 
+    this.game.gameResult$.next('win');
     if (this.socketService.socketId !== "non-multiplayer") {
       this.socketService.sendWin();
     }

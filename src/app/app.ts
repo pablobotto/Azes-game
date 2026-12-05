@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { BoardComponent } from './components/board/board';
 
 @Component({
@@ -7,6 +7,4 @@ import { BoardComponent } from './components/board/board';
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
-export class App {
-  protected readonly title = signal('Azes-game');
-}
+export class App {}

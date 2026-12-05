@@ -1,12 +1,12 @@
 <div class="modal-backdrop">
-   <div class="modal" [ngClass]="{'modal-win': result === playerName, 'modal-lose': result !== 'empate' && result !== playerName, 'modal-draw': result === 'empate'}">
-      <h2 *ngIf="result !== 'empate' && result === playerName">
+   <div class="modal" [ngClass]="{'modal-win': result === 'win', 'modal-lose': result === 'lose', 'modal-draw': result === 'tie'}">
+      <h2 *ngIf="result === 'win'">
          🏆🎉 ¡Felicidades {{playerName}}! Ganaste la partida 🎉🏆
       </h2>
-      <h2 *ngIf="result !== 'empate' && result !== playerName">
-         💩💩 {{result}} te acaba de ganar. La próxima será 💩💩
+      <h2 *ngIf="result === 'lose'">
+         💩💩 {{opponentName}} te acaba de ganar. La próxima será 💩💩
       </h2>
-      <h2 *ngIf="result === 'empate'">
+      <h2 *ngIf="result === 'tie'">
          Empate 🤝
       </h2>
       <div class="modal-buttons">  
@@ -14,19 +14,19 @@
          <button (click)="closeModal()">Salir</button>
       </div>
    </div>
-   <div *ngIf="result !== 'empate' && result === playerName">
+   <div *ngIf="result === 'win'">
       <div class="trophy" style="left: 10%;">🏆</div>
       <div class="trophy" style="left: 30%; animation-delay: 1s;">🏆</div>
       <div class="trophy" style="left: 70%; animation-delay: 0.5s;">🏆</div>
       <div class="trophy" style="left: 90%; animation-delay: 1.5s;">🏆</div>
    </div>
-   <div *ngIf="result === 'empate'">
+   <div *ngIf="result === 'tie'">
       <div class="trophy" style="left: 10%;">🤝</div>
       <div class="trophy" style="left: 30%; animation-delay: 1s;">🤝</div>
       <div class="trophy" style="left: 70%; animation-delay: 0.5s;">🤝</div>
       <div class="trophy" style="left: 90%; animation-delay: 1.5s;">🤝</div>
    </div>
-   <div *ngIf="result !== 'empate' && result !== playerName">
+   <div *ngIf="result === 'lose'">
       <div class="trophy" style="left: 10%;">💩</div>
       <div class="trophy" style="left: 30%; animation-delay: 1s;">💩</div>
       <div class="trophy" style="left: 70%; animation-delay: 0.5s;">💩</div>
